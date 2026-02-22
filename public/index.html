@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gemini Docs Analyzer</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="app">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="logo">
+          <span class="logo-icon">📄</span>
+          <span class="logo-text">Gemini Docs</span>
+        </div>
+      </div>
+      
+      <div class="sidebar-section">
+        <h3 class="section-title">Настройки API</h3>
+        <div class="api-key-input">
+          <input type="password" id="apiKey" placeholder="Введите API ключ Gemini">
+          <button id="toggleKeyVisibility" class="icon-btn" title="Показать/скрыть ключ">
+            <span class="eye-icon">👁️</span>
+          </button>
+        </div>
+        <button id="verifyKey" class="btn btn-secondary btn-sm">
+          <span>Проверить ключ</span>
+        </button>
+        <div id="keyStatus" class="key-status"></div>
+      </div>
+      
+      <div class="sidebar-section">
+        <h3 class="section-title">Модель</h3>
+        <div class="model-info">
+          <span class="model-badge">Gemini 2.5 Flash</span>
+        </div>
+      </div>
+      
+      <div class="sidebar-section">
+        <h3 class="section-title">История</h3>
+        <div id="historyList" class="history-list">
+          <p class="empty-state">История пуста</p>
+        </div>
+        <button id="clearHistory" class="btn btn-outline btn-sm">Очистить историю</button>
+      </div>
+      
+      <div class="sidebar-footer">
+        <div class="stats">
+          <span id="totalAnalyzed">Проанализировано: 0</span>
+        </div>
+      </div>
+    </aside>
+    
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- Header -->
+      <header class="header">
+        <h1>Анализ документов с Google Gemini</h1>
+        <p class="subtitle">Загрузите документ и получите мгновенный анализ с помощью AI</p>
+      </header>
+      
+      <!-- Upload Section -->
+      <section class="upload-section">
+        <div class="upload-area" id="uploadArea">
+          <div class="upload-content">
+            <span class="upload-icon">📁</span>
+            <h3>Перетащите файл сюда</h3>
+            <p>или нажмите для выбора</p>
+            <p class="supported-formats">Поддерживаемые форматы: .docx, .pdf, .txt, .md, .csv</p>
+            <input type="file" id="fileInput" accept=".docx,.doc,.pdf,.txt,.md,.csv" hidden>
+          </div>
+          <div class="file-info" id="fileInfo" style="display: none;">
+            <span class="file-icon">📄</span>
+            <div class="file-details">
+              <span class="file-name" id="fileName"></span>
+              <span class="file-size" id="fileSize"></span>
+            </div>
+            <button id="removeFile" class="icon-btn" title="Удалить файл">✕</button>
+          </div>
+        </div>
+      </section>
+      
+      <!-- Prompt Section -->
+      <section class="prompt-section">
+        <h3 class="section-title">Тип анализа</h3>
+        <div class="prompt-cards">
+          <div class="prompt-card active" data-prompt="analyze">
+            <span class="prompt-icon">🔍</span>
+            <span class="prompt-title">Полный анализ</span>
+            <span class="prompt-desc">Подробный разбор документа</span>
+          </div>
+          <div class="prompt-card" data-prompt="summarize">
+            <span class="prompt-icon">📝</span>
+            <span class="prompt-title">Сводка</span>
+            <span class="prompt-desc">Краткое содержание</span>
+          </div>
+          <div class="prompt-card" data-prompt="extract">
+            <span class="prompt-icon">📊</span>
+            <span class="prompt-title">Извлечь данные</span>
+            <span class="prompt-desc">Даты, имена, факты</span>
+          </div>
+          <div class="prompt-card" data-prompt="translate">
+            <span class="prompt-icon">🌐</span>
+            <span class="prompt-title">Перевод</span>
+            <span class="prompt-desc">На английский язык</span>
+          </div>
+          <div class="prompt-card" data-prompt="questions">
+            <span class="prompt-icon">❓</span>
+            <span class="prompt-title">Вопросы</span>
+            <span class="prompt-desc">Ключевые вопросы</span>
+          </div>
+          <div class="prompt-card" data-prompt="custom">
+            <span class="prompt-icon">✏️</span>
+            <span class="prompt-title">Свой промпт</span>
+            <span class="prompt-desc">Написать вручную</span>
+          </div>
+        </div>
+        
+        <div class="custom-prompt-area" id="customPromptArea" style="display: none;">
+          <textarea id="customPrompt" placeholder="Введите свой промпт для анализа документа..."></textarea>
+        </div>
+      </section>
+      
+      <!-- Action Buttons -->
+      <section class="action-section">
+        <button id="analyzeBtn" class="btn btn-primary btn-lg" disabled>
+          <span class="btn-icon">🚀</span>
+          <span>Анализировать</span>
+        </button>
+      </section>
+      
+      <!-- Loading State -->
+      <section class="loading-section" id="loadingSection" style="display: none;">
+        <div class="loading-spinner"></div>
+        <p>Анализирую документ...</p>
+      </section>
+      
+      <!-- Results Section -->
+      <section class="results-section" id="resultsSection" style="display: none;">
+        <div class="results-header">
+          <h2>Результат анализа</h2>
+          <div class="results-actions">
+            <button id="copyResult" class="btn btn-outline btn-sm">
+              <span>📋 Копировать</span>
+            </button>
+            <button id="downloadResult" class="btn btn-outline btn-sm">
+              <span>💾 Скачать</span>
+            </button>
+          </div>
+        </div>
+        <div class="results-metadata" id="resultsMetadata"></div>
+        <div class="results-content" id="resultsContent"></div>
+      </section>
+      
+      <!-- Error Section -->
+      <section class="error-section" id="errorSection" style="display: none;">
+        <div class="error-content">
+          <span class="error-icon">⚠️</span>
+          <h3>Произошла ошибка</h3>
+          <p id="errorMessage"></p>
+          <button id="retryBtn" class="btn btn-secondary">Попробовать снова</button>
+        </div>
+      </section>
+    </main>
+  </div>
+  
+  <!-- Toast Notifications -->
+  <div id="toastContainer" class="toast-container"></div>
+  
+  <script src="app.js"></script>
+</body>
+</html>
